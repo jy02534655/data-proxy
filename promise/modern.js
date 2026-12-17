@@ -28,8 +28,10 @@ export class ModernProxy extends PromiseProxy {
     } else {
       me.readDataEnd()
         .then(({ data }) => {
-          // 在移动端是追加数据
-          me.store.data.push(...data);
+          // 在移动端是追加数据，循环push避免数据量大时spread展开导致调用栈溢出
+          for (let i = 0; i < data.length; i++) {
+            me.store.data.push(data[i]);
+          }
           // 数据加载结束
           me.modernLoadEnd();
         })
