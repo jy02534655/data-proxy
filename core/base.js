@@ -246,13 +246,21 @@ export class BaseProxy {
           return response;
         }
 
+        // 业务失败，添加标记后抛出，避免被下方兜底逻辑覆盖后端返回的失败消息
         return Promise.reject({
+          isBusinessError: true,
           message: get(res, messageProperty)
         });
       })
-      .catch(() => {
+      .catch((error) => {
+        // 业务失败直接透传，保留后端返回的失败消息
+        if (error && error.isBusinessError) {
+          return Promise.reject(error);
+        }
+        // 请求异常（网络错误、代码错误）保留原始错误对象并兜底通用提示
         return Promise.reject({
-          message: '您的网络不佳,请检查您的网络'
+          message: '您的网络不佳,请检查您的网络',
+          error
         });
       });
   }

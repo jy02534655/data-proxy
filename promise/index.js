@@ -120,7 +120,7 @@ export class PromiseProxy extends BaseProxy {
       proxy = me.proxy,
       page = proxy.page;
     // 如果正在加载，终止
-    if (page && !me.isLoading) {
+    if (page && !me.store.isLoading) {
       proxy.page = page + 1;
       return me.loadByProxy();
     }
