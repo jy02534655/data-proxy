@@ -3,6 +3,22 @@
 这是一个数据代理扩展，灵感来至于 ExtJs 中的 `Ext.data.Store`
 
 # 更新日志
+## [2.0.4] - 2026-12-17
+
+### 修复
+
+* 修正 `package.json` 入口字段为 `index.js`，补充 `vitest` 单测脚本
+
+* 修复 `loadNext` 中判断加载状态错误（`me.isLoading` 改为 `me.store.isLoading`）
+
+* 业务失败时透传后端返回的失败消息（拒绝对象带 `isBusinessError: true` 标记），不再被兜底逻辑覆盖
+
+* 请求异常时拒绝对象保留原始错误 `error` 字段，并附带通用提示 `message`
+
+### 优化
+
+* promise.modern 代理追加数据改为循环 `push`，避免数据量大时展开运算符导致调用栈溢出
+
 ## [2.0.3] - 2025-08-21
 
 ### 修复
@@ -657,7 +673,7 @@ const defaultProxy = {
       /**
        * 排序
        *
-       * @param {*} { field 排序字段, order 排序方式}
+       * @param {*} { field 排序字段, order 排序方式, params 自定义排序参数(传入后优先使用) }
        */
       sort({
         field,
@@ -703,12 +719,11 @@ const defaultProxy = {
      */
     loadPage(page) {},
     /**
-     * 刷新数据源对象，用于编辑/新增/删除后调用
+     * 刷新数据源对象，用于编辑/删除后调用
      * 编辑后直接重载数据，页码不变
-     * 新增后直接重新加载数据，页码重置为1
      * 删除后根据剩余数据总数和页面等灵活设置页码，不变或减1
      *
-     * @param {*} [{ isDel = false 是否删除数据, isAdd = false 是否新增数据}={}]
+     * @param {*} [{ state = 1 1编辑/2删除, delCount = 1 删除了几条数据}={}]
      */
     /**
      * 数据源对象改变页码和参数
@@ -718,8 +733,8 @@ const defaultProxy = {
      */
     loadPageByParams(page, params) {},
     refresh({
-      isDel = false,
-      isAdd = false
+      state = 1,
+      delCount = 1
     } = {}) {}
 ```
 
@@ -773,13 +788,6 @@ loadData(data) {},
    */
   changeSort(newIndex, oldIndex) {},
 
-  /**
-   * 通过索引移除数据
-   *
-   * @param {number} index - 要移除的项目的索引(当前分页)
-   * @return {void}
-   */
-  removeItemByIndex(index) {}
 /**
  * 获取所有数据
  */
@@ -799,6 +807,28 @@ sequenceDiagram
     代理 ->> 代理 : 处理参数
     代理 ->> 代理 : 接收并处理数据
     代理 ->>  入口: 返回
+```
+
+### 请求失败返回结构
+
+`readData` 失败时返回的拒绝对象如下，可在 `failure(store, res)` 中通过 `res.message` 获取提示：
+
+```js
+// 业务失败（successProperty 对应值为假）
+{
+  // 业务失败标记
+  isBusinessError: true,
+  // 后端返回的失败消息（取 messageProperty）
+  message: '后端返回的失败消息'
+}
+
+// 请求异常（网络错误等）
+{
+  // 兜底通用提示
+  message: '您的网络不佳,请检查您的网络',
+  // 原始错误对象
+  error
+}
 ```
 
 ### 流程图
