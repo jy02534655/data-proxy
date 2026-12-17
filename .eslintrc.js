@@ -2,12 +2,7 @@ module.exports = {
   root: true,
 
   parserOptions: {
-    parser: 'babel-eslint',
-    sourceType: 'module',
-    ecmaFeatures: {
-      // 支持装饰器
-      legacyDecorators: true
-    }
+    sourceType: 'module'
   },
 
   env: {
